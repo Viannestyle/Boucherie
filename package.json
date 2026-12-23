@@ -1,0 +1,25 @@
+{
+  "name": "boucherie-congo-pos",
+  "version": "1.0.0",
+  "description": "Application web 100% offline de gestion pour boucheries de produits congelés (Congo-Brazzaville) avec SQLite et clôture PDF.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "init": "node src/db/init.js"
+  },
+  "keywords": [
+    "boucherie",
+    "pos",
+    "offline",
+    "sqlite",
+    "congo",
+    "xaf",
+    "fcfa"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "express": "^4.21.2",
+    "pdfkit": "^0.15.0"
+  }
+}
