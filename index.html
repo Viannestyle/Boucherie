@@ -1,0 +1,1967 @@
+﻿<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1120" />
+  <title>Boucherie Congelée POS — Gestion Offline</title>
+  <style>
+:root,
+[data-theme="light"] {
+  --outer-bg: #3b4d9b;
+  --canvas: #eef1f7;
+  --surface: #ffffff;
+  --surface-2: #f4f6fb;
+  --border: #e3e8f2;
+  --text: #1e293b;
+  --muted: #6b7280;
+  --rail-bg: #5b73e0;
+  --panel-bg: #3b4b99;
+  --accent: #5b73e0;
+  --accent-dark: #3b4b99;
+  --accent-soft: rgba(91, 115, 224, 0.13);
+  --primary: #10b981;
+  --primary-hover: #059669;
+  --primary-text: #ffffff;
+  --amber: #f59e0b;
+  --rose: #e11d48;
+  --sky: #0284c7;
+  --shadow: 0 6px 20px rgba(30, 41, 59, 0.06);
+  --radius: 18px;
+}
+
+[data-theme="dark"] {
+  --outer-bg: #080c17;
+  --canvas: #0f1526;
+  --surface: #182138;
+  --surface-2: #212d4a;
+  --border: #2d3c60;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --rail-bg: #4559b8;
+  --panel-bg: #273578;
+  --accent: #6c83f0;
+  --accent-dark: #4559b8;
+  --accent-soft: rgba(108, 131, 240, 0.16);
+  --primary: #10b981;
+  --primary-hover: #059669;
+  --primary-text: #052e16;
+  --amber: #f59e0b;
+  --rose: #f43f5e;
+  --sky: #38bdf8;
+  --shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  --radius: 18px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--outer-bg);
+  color: var(--text);
+  line-height: 1.45;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.outer-backdrop {
+  min-height: 100vh;
+  padding: 14px;
+  display: flex;
+}
+
+.app-shell {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - 28px);
+  background: var(--canvas);
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  transition: background-color 0.25s ease;
+}
+
+
+
+/* ==================== DOUBLE SIDEBAR EXACTE ==================== */
+.sidebar {
+  display: flex;
+  flex-shrink: 0;
+  height: 100%;
+  z-index: 10;
+}
+
+.sidebar-rail {
+  width: 60px;
+  background: var(--rail-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 0;
+  z-index: 3;
+}
+
+.rail-toggle {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  margin-bottom: 34px;
+  transition: background 0.15s ease, transform 0.25s ease;
+}
+
+.rail-toggle:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.rail-toggle svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.25s ease;
+}
+
+.sidebar.collapsed .rail-toggle svg {
+  transform: rotate(180deg);
+}
+
+.rail-icons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  align-items: center;
+}
+
+.rail-icon-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.rail-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.rail-icon-btn.active {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.rail-icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sidebar-panel {
+  width: 176px;
+  background: var(--panel-bg);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 0 18px 12px;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s ease, opacity 0.2s ease;
+  overflow: hidden;
+}
+
+.sidebar.collapsed .sidebar-panel {
+  width: 0;
+  padding-left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 0 4px;
+  margin-bottom: 24px;
+  height: 36px;
+}
+
+.bull-svg {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-weight: 800;
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
+.panel-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.nav-item {
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  padding: 0 16px;
+  cursor: pointer;
+  border-radius: 22px 0 0 22px;
+  position: relative;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.nav-item:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.nav-item.active {
+  background: var(--canvas);
+  color: var(--accent-dark);
+  font-weight: 700;
+}
+
+[data-theme="dark"] .nav-item.active {
+  color: #ffffff;
+}
+
+/* Courbes inversées exactes comme sur l'image */
+.nav-item.active::before,
+.nav-item.active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.nav-item.active::before {
+  top: -16px;
+  background: radial-gradient(circle at 0 0, transparent 16px, var(--canvas) 16.5px);
+}
+
+.nav-item.active::after {
+  bottom: -16px;
+  background: radial-gradient(circle at 0 16px, transparent 16px, var(--canvas) 16.5px);
+}
+
+.panel-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 2px;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  flex-shrink: 0;
+}
+
+/* ==================== WORKSPACE & TOPBAR ==================== */
+.workspace {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px 10px;
+}
+
+.search-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 8px 16px;
+  width: 280px;
+  max-width: 100%;
+  box-shadow: var(--shadow);
+}
+
+.search-pill input {
+  border: none;
+  background: transparent;
+  padding: 3px 0;
+  outline: none;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.search-pill svg {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lang-chip {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 6px 10px;
+}
+
+.theme-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.12s ease;
+}
+
+.theme-icon-btn:hover {
+  transform: translateY(-1px);
+}
+
+.theme-icon-btn svg {
+  width: 17px;
+  height: 17px;
+  color: var(--text);
+}
+
+.user-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.user-avatar-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+
+.user-avatar-circle svg {
+  width: 17px;
+  height: 17px;
+}
+
+.content {
+  padding: 10px 24px 24px;
+  flex: 1;
+}
+
+.tab-panel {
+  display: none;
+  animation: fadeSlide 0.2s ease-out;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==================== DASHBOARD (EXACT BENTO DE L'IMAGE) ==================== */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+
+
+.dash-main, .dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.card h2, .card h3 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.hero-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.hero-text h2 {
+  font-size: 1.35rem;
+  margin-bottom: 6px;
+}
+
+.hero-text p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.hero-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  font-size: 0.86rem;
+}
+
+.hero-illustration svg {
+  width: 150px;
+  height: 100px;
+  flex-shrink: 0;
+}
+
+
+
+.dash-mid-row {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 18px;
+}
+
+
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.pill-tag {
+  background: var(--surface-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.perf-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.perf-big {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.perf-big strong {
+  font-size: 1.55rem;
+}
+
+.pill-btn-outline {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pill-btn-outline:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.dashed-sep {
+  border-top: 2px dashed var(--border);
+  margin: 12px 0;
+}
+
+.gauges-grid-6 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Bar chart vertical bicolore comme l'image */
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  height: 138px;
+  padding-top: 14px;
+}
+
+.bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.bar-val {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.bar-track {
+  width: 18px;
+  height: 92px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.bar-fill {
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%);
+  transition: height 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.bar-lbl {
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-align: center;
+  max-width: 58px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Gauges circulaires (My visit style) */
+.gauges-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.gauge-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.donut {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--pct, 0%), var(--surface-2) 0);
+  display: grid;
+  place-items: center;
+  position: relative;
+  transition: background 0.4s ease;
+}
+
+.donut::after {
+  content: "";
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--surface);
+  position: absolute;
+}
+
+.donut span {
+  position: relative;
+  z-index: 1;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.gauge-item small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.gauge-item strong {
+  font-size: 0.78rem;
+}
+
+/* Liste style Linked Teachers */
+.person-list, .events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.person-row, .event-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 14px;
+}
+
+.person-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.circle-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
+
+/* Clôture highlight bleue (style Calendar card) */
+.closing-highlight {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.light-label {
+  display: block;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.88);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.closing-highlight input {
+  background: rgba(255, 255, 255, 0.94);
+  color: #1e293b;
+  border: none;
+}
+
+.btn-white-sm {
+  background: #ffffff;
+  color: var(--accent-dark);
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.highlight-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.variance-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface-2);
+  padding: 10px 12px;
+  border-radius: 12px;
+  margin: 10px 0 12px;
+}
+
+/* ==================== VENTE EXPRESS ==================== */
+.pos-layout {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.section-header h2 { margin: 0; }
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 14px;
+}
+
+.product-tile {
+  background: var(--surface);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s ease, border-color 0.15s ease;
+  color: var(--text);
+}
+
+.product-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+
+.product-tile.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.product-icon-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+}
+
+.product-icon-wrap svg {
+  width: 56px;
+  height: 56px;
+}
+
+.product-tile-name {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.stock-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--sky);
+}
+
+.stock-badge.low {
+  color: var(--rose);
+  border: 1px solid var(--rose);
+}
+
+/* POPOVER CHOIX DE PRIX */
+.price-popover {
+  position: fixed;
+  z-index: 60;
+  width: 310px;
+  max-width: calc(100vw - 24px);
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.28);
+  animation: popIn 0.14s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.popover-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.popover-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.popover-icon svg {
+  width: 36px;
+  height: 36px;
+}
+
+.popover-title-wrap strong { display: block; font-size: 0.96rem; }
+
+.popover-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.popover-close svg { width: 15px; height: 15px; }
+
+.popover-formats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.popover-fmt-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--text);
+  transition: border-color 0.1s ease, transform 0.08s ease;
+}
+
+.popover-fmt-btn:hover { border-color: var(--primary); }
+.popover-fmt-btn:active { transform: scale(0.96); }
+.popover-fmt-btn span { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+.popover-fmt-btn strong { font-size: 0.98rem; color: var(--primary); }
+
+/* TICKET */
+.pos-ticket {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 16px;
+}
+
+.ticket-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.ticket-items {
+  max-height: 230px;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+  margin-bottom: 12px;
+}
+
+.ticket-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.ticket-row:last-child { border-bottom: none; }
+.ticket-row-info strong { display: block; font-size: 0.92rem; }
+.ticket-row-info small { color: var(--muted); }
+.ticket-row-actions { display: flex; align-items: center; gap: 6px; }
+
+.qty-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.qty-btn.del { color: var(--rose); }
+
+.ticket-total-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface-2);
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.ticket-total-box strong { font-size: 1.4rem; color: var(--primary); }
+
+.payment-modes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mode-btn {
+  padding: 10px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.quick-bills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.bill-btn {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 6px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bill-btn:hover { border-color: var(--accent); }
+
+.change-giant {
+  margin-top: 10px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 2px solid var(--primary);
+  border-radius: 14px;
+  padding: 12px;
+  text-align: center;
+}
+
+.change-giant span { display: block; font-size: 0.78rem; color: var(--primary); font-weight: 700; }
+.change-giant strong { font-size: 1.9rem; color: var(--primary); }
+.change-giant.small strong { font-size: 1.4rem; }
+
+/* ==================== CATALOGUE 112+ ALIMENTS ==================== */
+.category-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cat-pill {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cat-pill.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.catalog-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.catalog-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.catalog-card-head svg {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.catalog-card-head strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.catalog-prices-preview {
+  font-size: 0.78rem;
+  color: var(--muted);
+  flex: 1;
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-accent:hover {
+  background: var(--accent-dark);
+}
+
+/* ==================== MODAL AJOUTER UN ALIMENT ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 1040px;
+  height: 86vh;
+  max-height: 90vh;
+  background: var(--surface);
+  border-radius: 22px;
+  box-shadow: 0 28px 65px rgba(15, 23, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: popIn 0.16s ease-out;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal-header h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+
+.modal-body {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 18px;
+  padding: 16px 22px;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+}
+
+
+
+.modal-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  height: 100%;
+}
+
+.modal-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.catalog-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 260px;
+  padding-right: 4px;
+  align-content: start;
+}
+
+.catalog-pick-tile {
+  position: relative;
+  background: var(--surface-2);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 12px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color 0.12s ease, transform 0.08s ease;
+}
+
+.quick-add-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  cursor: pointer;
+}
+
+.quick-add-badge:hover {
+  background: var(--primary-hover);
+}
+
+.catalog-pick-tile:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.catalog-pick-tile.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.catalog-pick-tile svg {
+  width: 46px;
+  height: 46px;
+}
+
+.catalog-pick-tile span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.modal-right {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface-2);
+  border-radius: 16px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.selected-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.selected-food-icon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.selected-food-icon svg {
+  width: 50px;
+  height: 50px;
+}
+
+/* ==================== COMMUNS ==================== */
+.btn {
+  border: none;
+  border-radius: 12px;
+  padding: 11px 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.94rem;
+}
+
+.btn-primary { background: var(--primary); color: var(--primary-text); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-warn { background: var(--amber); color: #ffffff; }
+.btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+.btn-lg { min-height: 48px; width: 100%; }
+.btn-giant { width: 100%; min-height: 54px; font-size: 1.06rem; margin-top: 10px; }
+
+.field-label {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 8px 0 4px;
+  font-weight: 600;
+}
+
+input, select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.94rem;
+}
+
+.two-cols-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+
+.stack-form { display: flex; flex-direction: column; gap: 8px; }
+.inline-row { display: flex; gap: 8px; align-items: center; }
+.inline-form { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; margin-top: 12px; }
+
+
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+th { color: var(--muted); font-weight: 700; }
+
+.prices-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.price-item-row { display: grid; grid-template-columns: 1fr 105px auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.product-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.pin-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.mini-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+.mini-item { background: var(--surface-2); padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; }
+.info-banner { background: var(--surface-2); border-left: 4px solid var(--amber); padding: 10px 12px; border-radius: 8px; margin: 0; }
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: var(--primary);
+  color: #ffffff;
+  padding: 13px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+  z-index: 100;
+}
+.toast.error { background: var(--rose); }
+.hidden { display: none !important; }
+.muted, .empty-msg { color: var(--muted); }
+.mt-md { margin-top: 12px; }
+.mt-lg { margin-top: 18px; }
+code { background: var(--surface-2); padding: 2px 6px; border-radius: 6px; }
+
+  </style>
+</head>
+<body>
+  <div class="outer-backdrop">
+    <div class="app-shell">
+      <!-- DOUBLE SIDEBAR EXACTE DE L'IMAGE -->
+      <aside id="sidebar" class="sidebar">
+        <!-- Rail gauche bleu clair (#5d75e3) -->
+        <div class="sidebar-rail">
+          <button id="btnToggleSidebar" class="rail-toggle" type="button" title="Réduire / Agrandir le menu" aria-label="Réduire ou agrandir le menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+
+          <div class="rail-icons">
+            <button class="rail-icon-btn active" data-tab="closing" title="Tableau de bord">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              </svg>
+            </button>
+            <button class="rail-icon-btn" data-tab="pos" title="Vente express">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1"></circle>
+                <circle cx="20" cy="21" r="1"></circle>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+              </svg>
+            </button>
+            <button class="rail-icon-btn" data-tab="stock" title="Entrées & Cartons">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+            </button>
+            <button class="rail-icon-btn" data-tab="prices" title="Mes Prix">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                <line x1="7" y1="7" x2="7.01" y2="7"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panneau indigo (#3b4d9b) -->
+        <div class="sidebar-panel">
+          <div class="panel-brand">
+            <!-- Logo Tête de Bœuf -->
+            <svg class="bull-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M12 13C7 9 6 20 15 24C17 20 16 16 12 13Z" fill="#ffffff"/>
+              <path d="M52 13C57 9 58 20 49 24C47 20 48 16 52 13Z" fill="#ffffff"/>
+              <path d="M18 22C14 22 9 25 9 29C9 31 12 32 16 31L18 22Z" fill="#dbeafe"/>
+              <path d="M46 22C50 22 55 25 55 29C55 31 52 32 48 31L46 22Z" fill="#dbeafe"/>
+              <path d="M20 18H44L47 34L41 49C39.5 52.5 36 54 32 54C28 54 24.5 52.5 23 49L17 34L20 18Z" fill="#ffffff"/>
+              <circle cx="24" cy="30" r="2.7" fill="#3b4d9b"/>
+              <circle cx="40" cy="30" r="2.7" fill="#3b4d9b"/>
+              <ellipse cx="32" cy="43" rx="9" ry="6" fill="#c7d2fe"/>
+              <circle cx="28" cy="43" r="1.8" fill="#3b4d9b"/>
+              <circle cx="36" cy="43" r="1.8" fill="#3b4d9b"/>
+            </svg>
+            <span id="shopTitle" class="brand-name">Boucherie</span>
+          </div>
+
+          <nav class="panel-nav" role="tablist">
+            <button class="nav-item active" data-tab="closing">Tableau de bord</button>
+            <button class="nav-item" data-tab="pos">Vente express</button>
+            <button class="nav-item" data-tab="stock">Entrées &amp; Cartons</button>
+            <button class="nav-item" data-tab="prices">Mes Prix</button>
+          </nav>
+
+          <div class="panel-footer">
+            <span class="status-dot"></span>
+            <span>SQLite Hors-ligne</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ZONE DE CONTENU -->
+      <div class="workspace">
+        <header class="topbar">
+          <div class="search-pill">
+            <input id="productSearchInput" type="search" placeholder="Rechercher..." />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+
+          <div class="topbar-right">
+            <span class="lang-chip">XAF</span>
+            <button id="btnThemeToggle" class="theme-icon-btn" type="button" title="Mode Jour / Mode Nuit">
+              <svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+              <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </button>
+            <button class="theme-icon-btn" type="button" data-jump="stock" title="État du stock">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+            </button>
+            <div class="user-profile">
+              <span class="user-avatar-circle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </span>
+              <span>Comptoir Brazza</span>
+            </div>
+          </div>
+        </header>
+
+        <main class="content">
+          <!-- TAB 1: TABLEAU DE BORD & CLÔTURE -->
+          <section id="tab-closing" class="tab-panel active">
+            <div class="dashboard-grid">
+              <div class="dash-main">
+                <!-- Carte Bienvenue -->
+                <div class="card hero-card">
+                  <div class="hero-text">
+                    <h2>Bonjour Gérant !</h2>
+                    <p id="heroSummaryText">Suivi temps réel de la boucherie congelée. Base SQLite locale prête pour la journée.</p>
+                    <div class="hero-links">
+                      <button type="button" class="link-btn" data-jump="pos">ouvrir vente express</button>
+                      <span class="dot-sep">•</span>
+                      <span id="posDateLabel" class="muted"></span>
+                    </div>
+                  </div>
+                  <div class="hero-illustration" aria-hidden="true">
+                    <svg viewBox="0 0 170 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <ellipse cx="85" cy="98" rx="60" ry="7" fill="#5d75e3" opacity="0.14"/>
+                      <rect x="35" y="24" width="96" height="64" rx="14" fill="#3b4d9b"/>
+                      <rect x="43" y="32" width="80" height="48" rx="8" fill="#eef1f7"/>
+                      <rect x="53" y="54" width="12" height="20" rx="6" fill="#5d75e3"/>
+                      <rect x="72" y="42" width="12" height="32" rx="6" fill="#3b4d9b"/>
+                      <rect x="91" y="48" width="12" height="26" rx="6" fill="#5d75e3"/>
+                      <circle cx="126" cy="22" r="14" fill="#10b981"/>
+                      <path d="M120 22l4 4 8-8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Ligne Performance + Répartition (6 anneaux comme l'image) -->
+                <div class="dash-mid-row">
+                  <div class="card perf-card">
+                    <div class="card-head">
+                      <h3>Ventes du jour</h3>
+                      <span class="pill-tag">Aujourd'hui</span>
+                    </div>
+                    <div class="perf-top-row">
+                      <div class="perf-big">
+                        <strong id="kpiTotal">0 FCFA</strong>
+                        <span id="kpiCount" class="muted">0 tickets</span>
+                      </div>
+                      <button type="button" class="pill-btn-outline" data-jump="pos">Vendre</button>
+                    </div>
+                    <div id="barChartContainer" class="bar-chart"></div>
+                  </div>
+
+                  <div class="card gauges-card">
+                    <div class="card-head">
+                      <h3>Répartition</h3>
+                      <span class="pill-tag">XAF</span>
+                    </div>
+                    <div class="gauges-grid-6">
+                      <div class="gauge-item">
+                        <div class="donut" id="donutCash"><span id="pctCash">0%</span></div>
+                        <small>Cash</small>
+                        <strong id="kpiCash">0 F</strong>
+                      </div>
+                      <div class="gauge-item">
+                        <div class="donut" id="donutMomo"><span id="pctMomo">0%</span></div>
+                        <small>MoMo</small>
+                        <strong id="kpiMomo">0 F</strong>
+                      </div>
+                      <div class="gauge-item">
+                        <div class="donut" id="donutCredit"><span id="pctCredit">0%</span></div>
+                        <small>Crédit</small>
+                        <strong id="kpiCredit">0 F</strong>
+                      </div>
+                      <div class="gauge-item">
+                        <div class="donut" id="donutStock"><span id="pctStock">100%</span></div>
+                        <small>Stock OK</small>
+                        <strong id="kpiStockOk">0 prod.</strong>
+                      </div>
+                      <div class="gauge-item">
+                        <div class="donut" id="donutEntries"><span id="cntEntries">0</span></div>
+                        <small>Entrées</small>
+                        <strong>Aujourd'hui</strong>
+                      </div>
+                      <div class="gauge-item">
+                        <div class="donut" id="donutLosses"><span id="cntLosses">0</span></div>
+                        <small>Pertes</small>
+                        <strong>Dégivrage</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Crédits & Ventes récentes -->
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Crédits clients &amp; Dernières ventes</h3>
+                    <button type="button" class="link-btn" data-jump="pos">Tout voir</button>
+                  </div>
+                  <div id="todaySalesAndCredits" class="person-list"></div>
+                </div>
+              </div>
+
+              <!-- Colonne Droite (Clôture du soir + Clôtures PDF) -->
+              <div class="dash-side">
+                <div class="card closing-card">
+                  <div class="card-head">
+                    <h3>Clôture du soir</h3>
+                    <span class="pill-tag">Aujourd'hui</span>
+                  </div>
+
+                  <div class="closing-highlight">
+                    <label class="light-label" for="openingCashInput">Fond de caisse du matin (FCFA)</label>
+                    <div class="inline-row">
+                      <input id="openingCashInput" type="number" min="0" step="100" value="0" />
+                      <button id="btnSaveOpeningCash" type="button" class="btn-white-sm">OK</button>
+                    </div>
+                    <div class="highlight-stat">
+                      <span>Cash attendu :</span>
+                      <strong id="expectedCashDisplay">0 FCFA</strong>
+                    </div>
+                  </div>
+
+                  <div class="dashed-sep"></div>
+
+                  <div class="closing-form">
+                    <label class="field-label" for="declaredCashInput">Cash compté en caisse (FCFA)</label>
+                    <input id="declaredCashInput" type="number" min="0" step="100" placeholder="Saisir le montant compté" />
+
+                    <div class="variance-row">
+                      <span>Écart de caisse :</span>
+                      <strong id="varianceDisplay">0 FCFA</strong>
+                    </div>
+
+                    <button id="btnGenerateClosingPdf" type="button" class="btn btn-primary btn-lg">
+                      Générer PDF de clôture
+                    </button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Clôtures PDF récentes</h3>
+                    <span class="pill-tag">SHA-256</span>
+                  </div>
+                  <div id="closingsHistoryList" class="events-list"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 2: VENTE EXPRESS -->
+          <section id="tab-pos" class="tab-panel">
+            <div class="pos-layout">
+              <div class="pos-products-wrap">
+                <div class="section-header">
+                  <div>
+                    <h2>Vente express</h2>
+                    <span class="muted">Appuyez sur un aliment pour choisir son prix</span>
+                  </div>
+                  <button id="btnOpenAddFoodModal" type="button" class="btn btn-accent">
+                    + Ajouter un aliment
+                  </button>
+                </div>
+                <div id="posProductGrid" class="product-grid"></div>
+              </div>
+
+              <aside class="pos-ticket">
+                <div class="ticket-header">
+                  <h2>Ticket en cours</h2>
+                  <button id="btnClearTicket" class="btn btn-ghost btn-sm" type="button">Vider</button>
+                </div>
+
+                <div id="ticketItems" class="ticket-items">
+                  <p class="empty-msg">Appuyez sur un aliment pour commencer.</p>
+                </div>
+
+                <div class="ticket-total-box">
+                  <span>TOTAL À PAYER</span>
+                  <strong id="ticketTotal">0 FCFA</strong>
+                </div>
+
+                <div class="payment-modes">
+                  <button type="button" class="mode-btn active" data-mode="cash">Cash</button>
+                  <button type="button" class="mode-btn" data-mode="momo">MoMo</button>
+                  <button type="button" class="mode-btn" data-mode="mixed">Mixte</button>
+                  <button type="button" class="mode-btn" data-mode="credit">Crédit</button>
+                </div>
+
+                <div id="payCashBox" class="pay-box">
+                  <label class="field-label">Billets rapides FCFA</label>
+                  <div class="quick-bills">
+                    <button type="button" class="bill-btn" data-bill="exact">Exact</button>
+                    <button type="button" class="bill-btn" data-bill="5000">5 000</button>
+                    <button type="button" class="bill-btn" data-bill="10000">10 000</button>
+                    <button type="button" class="bill-btn" data-bill="20000">20 000</button>
+                  </div>
+                  <label class="field-label" for="cashReceivedInput">Montant reçu (FCFA)</label>
+                  <input id="cashReceivedInput" type="number" min="0" step="50" placeholder="Ex: 10000" />
+                  <div class="change-giant">
+                    <span>MONNAIE À RENDRE</span>
+                    <strong id="changeDueDisplay">0 FCFA</strong>
+                  </div>
+                </div>
+
+                <div id="payMomoBox" class="pay-box hidden">
+                  <p class="info-banner">Paiement intégral par Mobile Money (MTN / Airtel MoMo).</p>
+                </div>
+
+                <div id="payMixedBox" class="pay-box hidden">
+                  <div class="two-cols">
+                    <div>
+                      <label class="field-label" for="mixedCashInput">Part Cash (FCFA)</label>
+                      <input id="mixedCashInput" type="number" min="0" step="50" placeholder="0" />
+                    </div>
+                    <div>
+                      <label class="field-label" for="mixedMomoInput">Part MoMo (FCFA)</label>
+                      <input id="mixedMomoInput" type="number" min="0" step="50" placeholder="0" />
+                    </div>
+                  </div>
+                  <div class="change-giant small">
+                    <span>MONNAIE À RENDRE</span>
+                    <strong id="mixedChangeDisplay">0 FCFA</strong>
+                  </div>
+                </div>
+
+                <div id="payCreditBox" class="pay-box hidden">
+                  <label class="field-label" for="creditClientInput">Nom du client (obligatoire)</label>
+                  <input id="creditClientInput" type="text" placeholder="Ex: Maman Pauline" />
+                </div>
+
+                <button id="btnValidateSale" class="btn btn-primary btn-giant" type="button">
+                  VALIDER LA VENTE
+                </button>
+              </aside>
+            </div>
+          </section>
+
+          <!-- TAB 3: ENTRÉES & FINS DE CARTONS -->
+          <section id="tab-stock" class="tab-panel">
+            <div class="two-cols-grid">
+              <div class="card">
+                <div class="card-head">
+                  <h2>Entrée de cartons reçus</h2>
+                  <button id="btnOpenAddFoodFromStock" type="button" class="btn btn-accent btn-sm">+ Ajouter un aliment</button>
+                </div>
+                <form id="stockEntryForm" class="stack-form">
+                  <label class="field-label" for="entryProductSelect">Produit</label>
+                  <select id="entryProductSelect" required></select>
+
+                  <label class="field-label">Ajout rapide de cartons</label>
+                  <div class="quick-bills">
+                    <button type="button" class="bill-btn quick-cartons" data-add="5">+5 cartons</button>
+                    <button type="button" class="bill-btn quick-cartons" data-add="10">+10 cartons</button>
+                    <button type="button" class="bill-btn quick-cartons" data-add="20">+20 cartons</button>
+                  </div>
+
+                  <div class="two-cols">
+                    <div>
+                      <label class="field-label" for="entryCartonsInput">Cartons reçus</label>
+                      <input id="entryCartonsInput" type="number" min="0" step="1" value="10" required />
+                    </div>
+                    <div>
+                      <label class="field-label" for="entryWeightInput">Poids total (kg)</label>
+                      <input id="entryWeightInput" type="number" min="0" step="0.5" placeholder="Auto si vide" />
+                    </div>
+                  </div>
+
+                  <div class="two-cols">
+                    <div>
+                      <label class="field-label" for="entryColdRoom">Chambre froide</label>
+                      <select id="entryColdRoom">
+                        <option value="Chambre Froide 1">Chambre Froide 1</option>
+                        <option value="Chambre Froide 2">Chambre Froide 2</option>
+                        <option value="Congélateur Comptoir">Congélateur Comptoir</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label" for="entryPurchasePrice">Coût d'achat (FCFA)</label>
+                      <input id="entryPurchasePrice" type="number" min="0" step="100" value="0" />
+                    </div>
+                  </div>
+
+                  <label class="field-label" for="entryNote">Note / Fournisseur</label>
+                  <input id="entryNote" type="text" placeholder="Ex: Livraison matin Pointe-Noire" />
+
+                  <button type="submit" class="btn btn-primary btn-lg">Enregistrer l'entrée</button>
+                </form>
+              </div>
+
+              <div class="card">
+                <h2>Fins de cartons &amp; Pertes / Dégivrage</h2>
+                <form id="stockClosureForm" class="stack-form">
+                  <label class="field-label" for="closureProductSelect">Produit</label>
+                  <select id="closureProductSelect" required></select>
+
+                  <div class="two-cols">
+                    <div>
+                      <label class="field-label" for="closureCartonsInput">Cartons finis</label>
+                      <input id="closureCartonsInput" type="number" min="0" step="1" value="1" />
+                    </div>
+                    <div>
+                      <label class="field-label" for="closureLossInput">Perte poids (kg)</label>
+                      <input id="closureLossInput" type="number" min="0" step="0.1" value="0" />
+                    </div>
+                  </div>
+
+                  <label class="field-label" for="closureReason">Motif</label>
+                  <select id="closureReason">
+                    <option value="degivrage">Dégivrage</option>
+                    <option value="givre">Givre / Eau</option>
+                    <option value="autre">Autre (carton terminé / avarie)</option>
+                  </select>
+
+                  <button type="submit" class="btn btn-warn btn-lg">Déclarer fin de lot / perte</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card mt-lg">
+              <h2>État actuel du stock (SQLite)</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Produit</th>
+                      <th>Entrées (cart. / kg)</th>
+                      <th>Vendus (cart. / kg)</th>
+                      <th>Fins &amp; Pertes</th>
+                      <th>Stock restant</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stockSummaryBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="two-cols-grid mt-lg">
+              <div class="card">
+                <h3>Dernières entrées de cartons</h3>
+                <div id="recentEntriesList" class="mini-list"></div>
+              </div>
+              <div class="card">
+                <h3>Dernières fins de cartons &amp; pertes</h3>
+                <div id="recentClosuresList" class="mini-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4: MES PRIX -->
+          <section id="tab-prices" class="tab-panel">
+            <div class="card">
+              <div class="pin-bar">
+                <div>
+                  <h2>Gestion des tarifs (FCFA)</h2>
+                  <p class="muted">Chaque modification est historisée dans <code>price_history</code>.</p>
+                </div>
+                <div class="pin-controls">
+                  <label class="field-label" for="managerPinInput">PIN Gérant (défaut : 1234)</label>
+                  <div class="inline-row">
+                    <input id="managerPinInput" type="password" maxlength="10" placeholder="PIN" />
+                    <button id="btnTogglePin" type="button" class="btn btn-ghost">PIN : Actif</button>
+                    <button id="btnOpenAddFoodFromPrices" type="button" class="btn btn-accent">+ Ajouter un aliment</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="pricesGrid" class="prices-grid mt-lg"></div>
+
+            <div class="card mt-lg">
+              <h3>Historique des changements de prix</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date / Heure</th>
+                      <th>Produit</th>
+                      <th>Format</th>
+                      <th>Nouveau prix</th>
+                      <th>Contrôle</th>
+                    </tr>
+                  </thead>
+                  <tbody id="priceHistoryBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SPÉCIFIQUE : AJOUTER UN ALIMENT (160 ALIMENTS AVEC ICÔNES RÉALISTES + NOM PERSONNALISABLE) -->
+  <div id="addFoodModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Ajouter un aliment à la vente">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>Ajouter un aliment à la vente</h2>
+          <small class="muted">Choisissez parmi les 204 aliments bruts locaux (Congo-Brazzaville) avec leur icône, personnalisez le nom si vous voulez, et validez.</small>
+        </div>
+        <button id="btnCloseAddFoodModal" type="button" class="popover-close" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-left">
+          <div class="modal-filters">
+            <input id="catalogSearchInput" type="search" placeholder="Chercher (ex: makoso, carpe rouge, ceinture, ailes de dinde...)" />
+            <div id="catalogCategoryTabs" class="category-pills"></div>
+          </div>
+          <div id="catalogPickerGrid" class="catalog-picker-grid"></div>
+        </div>
+
+        <form id="addFoodForm" class="modal-right">
+          <div class="selected-preview">
+            <div id="selectedFoodIcon" class="selected-food-icon"></div>
+            <div>
+              <span class="muted">Icône sélectionnée</span>
+              <strong id="selectedFoodHint">Choisissez un aliment à gauche</strong>
+            </div>
+          </div>
+
+          <label class="field-label" for="customFoodName">Nom affiché en caisse (modifiable librement)</label>
+          <input id="customFoodName" type="text" placeholder="Ex: Poisson Ceinture / Ailes de dinde..." required />
+
+          <label class="field-label" for="customFoodUnit">Unité principale</label>
+          <select id="customFoodUnit">
+            <option value="kg">kg</option>
+            <option value="carton">carton</option>
+            <option value="half_kg">0,5 kg</option>
+            <option value="sachet">sachet</option>
+          </select>
+
+          <div class="two-cols">
+            <div>
+              <label class="field-label" for="priceCartonInput">Prix Carton (FCFA)</label>
+              <input id="priceCartonInput" type="number" min="0" step="100" placeholder="Ex: 16500" />
+            </div>
+            <div>
+              <label class="field-label" for="priceKgInput">Prix 1 kg (FCFA)</label>
+              <input id="priceKgInput" type="number" min="0" step="50" placeholder="Ex: 1500" />
+            </div>
+            <div>
+              <label class="field-label" for="priceHalfKgInput">Prix 0,5 kg (FCFA)</label>
+              <input id="priceHalfKgInput" type="number" min="0" step="50" placeholder="Ex: 800" />
+            </div>
+            <div>
+              <label class="field-label" for="priceSachetInput">Prix Sachet (FCFA)</label>
+              <input id="priceSachetInput" type="number" min="0" step="50" placeholder="Ex: 500" />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-giant">
+            Ajouter à la vente
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPOVER CHOIX DE PRIX AU CLIC PRODUIT -->
+  <div id="pricePopover" class="price-popover hidden" role="dialog" aria-label="Choisir format et prix">
+    <div class="popover-header">
+      <div class="popover-title-wrap">
+        <span id="popoverIcon" class="popover-icon"></span>
+        <div>
+          <strong id="popoverTitle">Produit</strong>
+          <small id="popoverStock" class="muted"></small>
+        </div>
+      </div>
+      <button id="btnClosePopover" type="button" class="popover-close" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div id="popoverFormats" class="popover-formats"></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/catalog-data.js"></script>
+  <script src="js/static-fallback.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
+
+
